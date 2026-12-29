@@ -25,11 +25,11 @@ const DESCRIPTION =
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
-  metadataBase: new URL("https://shivanshuaryan.dev"),
+  metadataBase: new URL("https://shivanshuaryan.vercel.app"),
   openGraph: {
     title: TITLE,
     description: DESCRIPTION,
-    url: "https://shivanshuaryan.dev",
+    url: "https://shivanshuaryan.vercel.app",
     siteName: "Shivanshu Aryan",
     type: "website",
     locale: "en_US",

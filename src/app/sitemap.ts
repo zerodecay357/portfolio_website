@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { projects } from "@/lib/projects";
 
-const BASE_URL = "https://shivanshuaryan.dev";
+const BASE_URL = "https://shivanshuaryan.vercel.app";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const projectEntries: MetadataRoute.Sitemap = projects.map((p) => ({
