@@ -20,7 +20,7 @@ export default function About() {
           </Unveil>
         </div>
         <div className="lg:col-span-7">
-          <LineReveal id="about-title" lines={["Why the range,", "not the niche"]} className="display t-section" />
+          <LineReveal id="about-title" lines={["About me"]} className="display t-section" />
           <div className="mt-10 max-w-[62ch] space-y-6">
             {about.map((p, i) => (
               <p key={i} className={i === 0 ? "lede" : "text-[18px] text-soft"}>

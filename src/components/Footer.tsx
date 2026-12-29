@@ -1,6 +1,13 @@
+import { GithubLogo, LinkedinLogo, XLogo } from "@phosphor-icons/react/dist/ssr";
 import Button from "@/components/ui/Button";
 import LineReveal from "@/components/motion/LineReveal";
 import { contact } from "@/lib/profile";
+
+const PROFILES = [
+  { name: "GitHub", href: contact.github, Logo: GithubLogo },
+  { name: "LinkedIn", href: contact.linkedin, Logo: LinkedinLogo },
+  { name: "X", href: contact.x, Logo: XLogo },
+];
 
 export default function Footer() {
   return (
@@ -17,12 +24,18 @@ export default function Footer() {
           </p>
           <div className="mt-9 flex flex-wrap items-center gap-x-8 gap-y-3">
             <Button href={`mailto:${contact.email}`}>Email me</Button>
-            <Button href={contact.github} variant="plain">
-              GitHub
-            </Button>
-            <Button href={contact.linkedin} variant="plain">
-              LinkedIn
-            </Button>
+            {PROFILES.map(({ name, href, Logo }) => (
+              <a
+                key={name}
+                href={href}
+                target="_blank"
+                rel="noopener"
+                className="group inline-flex min-h-12 min-w-12 items-center gap-2.5 text-[17px] font-medium transition-colors duration-200 hover:text-green"
+              >
+                <Logo size={24} aria-hidden="true" />
+                <span className="link">{name}</span>
+              </a>
+            ))}
           </div>
         </div>
         <p className="flex flex-wrap justify-between gap-x-8 gap-y-2 text-[15px] text-soft">

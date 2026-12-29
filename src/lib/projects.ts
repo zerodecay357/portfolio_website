@@ -15,10 +15,10 @@ import football from "@/content/projects/football-agent";
 export const projects: Project[] = [
   xterra,
   hexabot,
+  flyingHexapod,
   vitFpga,
   apportionment,
   kfs,
-  flyingHexapod,
   riscv,
   lidar,
   leveldb,

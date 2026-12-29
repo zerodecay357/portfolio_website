@@ -52,7 +52,7 @@ export default function Gaits() {
       <div className="sticky top-16 flex h-[calc(100dvh-64px)] min-h-[600px] flex-col">
         <div className="wrap pb-6 pt-8 lg:pb-8">
           <LineReveal id="xterra-title" lines={["One robot, three ways to run"]} className="display t-section" />
-          <p className="mt-3 text-soft">Simulation, shown at half speed</p>
+          <p className="mt-3 text-soft">xTerra, a four-legged robot on wheels. Simulation, at half speed.</p>
         </div>
         <div className="relative min-h-0 flex-1 overflow-hidden bg-page">
           {GAITS.map((g, i) => (

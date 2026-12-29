@@ -20,4 +20,5 @@ export const contact = {
   email: "cs1240237@iitd.ac.in",
   github: "https://github.com/zerodecay357",
   linkedin: "https://linkedin.com/in/shivanshu-aryan",
+  x: "https://x.com/shivanshuaryan",
 };
