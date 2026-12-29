@@ -1,5 +1,33 @@
-export const summary: string[] = [
-  "A cycle-accurate simulator for a 32-bit out-of-order RISC-V core, implementing Tomasulo's algorithm end to end: a register alias table for renaming, reservation stations across six functional units (Adder, Multiplier, Divider, Logic, Branch, and the Load-Store Queue), and a reorder buffer (ROB) for in-order commit, fed by a custom preprocessor that resolves labels and pseudo-instructions. The 21-instruction ISA is chosen to force all three classical data hazards: RAW resolved by tag-based forwarding off the ROB instead of the register file, WAR/WAW eliminated by renaming writes onto ROB entries rather than architectural registers.",
-  "The Fetch/Decode/Execute-Broadcast/Commit pipeline only ever mutates architectural state (registers, memory, the exception flag) at Commit, so speculative and out-of-order execution can never corrupt what's externally visible. A per-instruction 2-bit saturating-counter branch predictor speculates past branches; a misprediction flushes every in-flight instruction. A load-store queue executes strictly in program order, since memory addresses can't be tag-renamed like registers, while everything else completes out of order and broadcasts over a shared Common Data Bus the cycle it finishes.",
-  "Exceptions are detected the instant an instruction finishes execution but only take effect if that instruction reaches Commit, so one sitting behind a mispredicted branch is discarded with the rest of the flush instead of incorrectly halting the machine. That's the actual hard part of the assignment, since the common case is easy and every corner case under speculation is not.",
-];
+import type { Project } from "@/lib/types";
+
+const project: Project = {
+  slug: "riscv-simulator",
+  tier: 2,
+  title: "Out-of-order processor",
+  oneLiner: "A C++ simulator of a processor that runs instructions early and out of order, yet always looks as if it ran them in order.",
+  field: "Computer architecture",
+  year: "2026",
+  credit: "Course project (COL216).",
+  stats: [
+    { value: 21, label: "instructions supported" },
+    { value: 6, label: "kinds of execution unit" },
+  ],
+  chapters: [
+    {
+      heading: "Run early, commit in order",
+      paragraphs: [
+        "A modern processor does not wait for slow instructions. It starts whatever is ready and sorts out the order later. This simulator does the same for a 32-bit RISC-V core, using Tomasulo's algorithm. Registers are renamed so that unrelated instructions stop blocking each other, and results are broadcast to whoever is waiting for them.",
+        "Registers and memory change only at the last step, which happens strictly in program order. Nothing that runs early can leak out before its turn.",
+      ],
+    },
+    {
+      heading: "The hard part is being wrong",
+      paragraphs: [
+        "The processor guesses which way each branch will go, using a small counter for every branch. If the guess is wrong, everything after it is thrown away. Errors such as dividing by zero must wait too. If an instruction fails but sits behind a wrong guess, it never really happened, and the machine must not stop for it.",
+      ],
+    },
+  ],
+  links: [{ label: "Source code", href: "https://github.com/zerodecay357/OutOfOrderProcessorDesign" }],
+};
+
+export default project;

@@ -7,11 +7,9 @@ import * as THREE from "three";
 import {
   createHexapodMaterials,
   disposeHexapodMaterials,
-  GLOW_BASE,
   slotFor,
   type HexapodMaterials,
 } from "./hexapodMaterials";
-import { RING_PERIOD } from "./palette";
 
 const MODEL_URL = "/models/hexapod.glb";
 
@@ -39,7 +37,9 @@ function buildRig(scene: THREE.Object3D): Rig {
   const mats = createHexapodMaterials();
   const root = scene.clone(true);
   root.traverse((child) => {
-    if (child instanceof THREE.Mesh) child.material = mats[slotFor(child.name)];
+    if (!(child instanceof THREE.Mesh)) return;
+    child.material = mats[slotFor(child.name)];
+    child.castShadow = true;
   });
 
   const legs: Rig["legs"] = [];
@@ -93,13 +93,10 @@ function applyPose(rig: Rig, t: number) {
   }
   if (rig.pan) rig.pan.rotation.y = Math.sin(t * 0.45) * 0.42;
   if (rig.drum) rig.drum.rotation.y = t * 5;
-  // The chassis seam brightens softly as each platform ring is emitted.
-  const beat = (t % RING_PERIOD) / RING_PERIOD;
-  rig.mats.glow.emissiveIntensity = GLOW_BASE + 0.9 * Math.exp(-beat * 9);
 }
 
 /**
- * Hexabot V2 with the shared chrome and glass kit. Animates an idle tripod gait, a
+ * Hexabot V2 with the shared material kit. Animates an idle tripod gait, a
  * sensor-head pan and the LiDAR drum spin; with `animate` off it holds a
  * composed mid-stride still.
  */

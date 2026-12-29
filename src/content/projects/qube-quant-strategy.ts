@@ -1,4 +1,35 @@
-export const summary: string[] = [
-  "Built for QRT Academy, Qube Research & Technologies' trading-simulation platform: daily USD position targets get executed and scored against real risk limits, using only what's knowable through yesterday's close. The data layer pulls OHLCV for roughly 5,000 US tickers, keeps a $5M minimum-liquidity filter, and stores 30 indicators across five families (mean-reversion, trend/momentum, Ichimoku, volatility, volume/flow) in a Parquet feature store. Candidates are selected by robust per-year Sharpe with a 0.65 correlation cap and no shared indicator family, then compared three ways on one backtest engine: a linear blend, a CVXPY mean-variance optimizer, and a LightGBM classifier, walk-forward validated with a 25-day purge/embargo gap at each fold boundary.",
-  "Every book is dollar- and beta-neutralized, capped per name at $2M and 10% of GMV, turnover-capped at 2.5% of ADV, and SFTP'd to QRT's live order queue in the platform's exact schema. A live book ran under group ID IND19 in June 2026 (preceded by a DEV01 validation run), one submission carrying notionals across 243 names summing to roughly $1M in gross book value. A separate correctness check confirms an iterative and a fully vectorized implementation of the same construction produce statistically identical PnL, the standard way a look-ahead bug hides inside a loop-to-matrix rewrite. Rather than quote a live Sharpe or PnL without a freshly logged run behind it, the honest claim is the one the pipeline is built to make: every number it produces is checkable against a second independent implementation.",
-];
+import type { Project } from "@/lib/types";
+
+const project: Project = {
+  slug: "qube-quant-strategy",
+  tier: 2,
+  title: "Long-short equity strategy",
+  oneLiner: "A daily trading strategy for US stocks, built in Qube Research & Technologies' student academy and run live for ten days.",
+  field: "Quantitative finance",
+  year: "2026",
+  credit: "QRT Academy, after our team placed in the top 12 of the QRT Quant Challenge 2026.",
+  stats: [
+    { value: 2500, label: "US stocks in the universe" },
+    { value: 10, label: "days live" },
+    { value: 21, prefix: "$", suffix: "K", label: "profit over those ten days" },
+  ],
+  chapters: [
+    {
+      heading: "Betting on differences, not direction",
+      paragraphs: [
+        "Every day the strategy ranks about 2,500 US stocks using price and volume signals. It buys the ones it likes and sells short the ones it does not, in equal amounts, so a rise or fall of the whole market should mostly cancel out. It draws on about 30 signals in several families, and favours those that were steady from year to year and did not repeat each other.",
+        "I compared a simple weighted blend, an optimiser and a LightGBM model on the same backtest. Position sizes and daily trading are capped, so that no single stock can dominate.",
+      ],
+    },
+    {
+      heading: "Not fooling myself",
+      paragraphs: [
+        "The easiest way to get a beautiful backtest is to let tomorrow's data leak into today. The model is always trained on the past and tested on later data, with a gap of 25 days between the two. I also wrote the portfolio code twice, once as a plain loop and once in fast matrix form, to check that both gave the same result.",
+        "Ten live days made a profit, but ten days is far too short to prove skill. I trust the process more than the number.",
+      ],
+    },
+  ],
+  links: [],
+};
+
+export default project;

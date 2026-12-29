@@ -1,20 +1,71 @@
-export const sections = {
-  motivation: [
-    "ABU Robocon 2026's KFS block has two similar forms: real, with one of 15 Oracle-Bone-script glyphs on all five marked faces, and fake, with a confusable seal-script look-alike. A robot's camera must find the block, decide real or fake, and read the sign live on a laptop CPU or Jetson, from just a few hundred labelled photos.",
-    "So the project inverted the problem: render them. A Blender synthetic pipeline generates thousands of labelled cube images with free ground truth; real photos close the render-to-camera gap.",
+import type { Project } from "@/lib/types";
+
+const project: Project = {
+  slug: "kfs-synth",
+  tier: 1,
+  title: "Real or fake, on camera",
+  oneLiner: "A vision system for Robocon that learns game blocks from rendered images, then needs only a few real photos to read them.",
+  field: "Computer vision",
+  year: "2026",
+  credit: "Individual work for the Robotics Club's DD Robocon 2026 team.",
+  lead: {
+    kind: "video",
+    src: "/media/kfs-synth/lead.mp4",
+    poster: "/media/kfs-synth/lead.jpg",
+    width: 1600,
+    height: 900,
+    alt: "Animation of rendered and real examples of three signs moving into matching groups",
+    caption: "How rendered and real examples are brought together. Point positions are illustrative, and 3 of the 15 signs are shown.",
+  },
+  stats: [
+    { value: 98, from: 51.7, decimals: 1, suffix: "%", label: "of signs identified on held-out real photos, up from 51.7%" },
+    { value: 92.7, from: 77.8, decimals: 1, suffix: "%", label: "of blocks judged real or fake correctly, up from 77.8%" },
+    { value: 8, label: "real photos of each sign added as references" },
   ],
-  approach: [
-    "generate_kfs_real.py drives Blender headlessly: build a 20cm foam cube, stamp a glyph sticker on each marked face, place it against a randomized background, and orbit a camera across full azimuth and a 5 to 85 degree elevation range, exact label per render. With a --fake flag it renders seal-script look-alikes as explicit negatives.",
-    "Every crop becomes a feature vector from a frozen, pretrained DINOv2 vision transformer, no fine-tuning, pure feature extraction. Embeddings are L2-normalized so a dot product doubles as cosine similarity, used by every downstream stage. Locating the cube stays classical: Lab-chroma colour segmentation, morphological cleanup, geometry filters, deliberately not learned.",
-    "A synthetic-only kNN baseline exposes the sim-to-real gap: 63.8% on synthetic test images, only 51.7% on real photos. Few-shot enrollment closes it: a handful of real photos per (colour, sign) cell become references, kept separate from the synthetic gallery, lifting real-world accuracy to 82.3%. For real-vs-fake, swapping a single threshold for nearest-class voting between REAL and FAKE galleries was the biggest lever.",
-    "The shipped classifier layers CORAL domain alignment, matching the synthetic embedding distribution to the real one, PCA down to 128 components, and a shrinkage-regularized LDA head, all a few NumPy arrays, no scikit-learn or PyTorch at inference. DINOv2 runs through ONNX for a 2 to 4x speed-up, cosine similarity above 0.999 versus the original. Deployment keeps video at full framerate via a producer/consumer split, with an IoU tracker skipping re-embedding on locked detections.",
+  chapters: [
+    {
+      heading: "Two blocks that look almost alike",
+      paragraphs: [
+        "In the 2026 Robocon game, robots handle foam cubes marked with ancient Chinese characters. A real block carries one of 15 oracle bone signs. A fake carries a similar sign in seal script. The robot has to find the cube, decide whether it is real, and read which sign it shows.",
+        "The two mistakes do not cost the same. Skipping a real block loses time. Picking up a fake one is a wrong move in the match. So a system that hesitates before saying yes is better than one that is right equally often on both.",
+      ],
+    },
+    {
+      heading: "Rendering the photos we did not have",
+      paragraphs: [
+        "We had a few hundred real photos, far too few to train a network from nothing. So I wrote a Blender script that builds a cube, applies a sign, and photographs it from random angles under random light. Every image comes with a perfect label for free.",
+        "I did not train the vision network itself. DINOv2, a large pretrained model, turns each picture into a list of numbers, and similar pictures get similar lists. My part starts after that, in how those lists are compared.",
+      ],
+      figures: [
+        { kind: "image", src: "/media/kfs-synth/fig-renders.webp", width: 1596, height: 532, alt: "Twelve rendered images of red and blue cubes with black signs, seen from different angles and in different light", caption: "Rendered training images. The top row is real, the bottom row is fake." },
+      ],
+    },
+    {
+      heading: "The gap between renders and reality",
+      paragraphs: [
+        "With only rendered examples, the system identified 63.8% of signs on new renders and 51.7% on real photos. That drop is the honest cost of synthetic data.",
+        "Adding a few real photos of each sign as references raised it to 82.3%. Then I stopped comparing raw lists. I shifted the statistics of the rendered examples to match the real ones, kept the 128 most useful directions, and fitted a simple linear classifier. That reached 98.0% on held-out real photos.",
+      ],
+    },
+    {
+      heading: "Asking a better question about fakes",
+      paragraphs: [
+        "My first test for a fake was a threshold: if the block is not similar enough to any real one, reject it. It was right 77.8% of the time. Fakes are designed to look similar, so distance from the real ones says little.",
+        "The better question is which side it is closer to. I gave the system examples of fakes too and let the nearest neighbours vote. Accuracy rose to 92.7%. It now rejects 96.1% of fakes and accepts 89.1% of real blocks, which is the right way round for this game.",
+      ],
+    },
+    {
+      heading: "Where it still falls short",
+      paragraphs: [
+        "The real test set is small: 147 real photos and 155 fakes. With the earlier method a few signs did much worse than the rest, and the weakest one is still at 90% with the final classifier. I would want photos from a different hall and a different camera before trusting the last few percent.",
+        "I also exported the vision network to a faster format, so that the system can run live from a webcam on a laptop or on a small onboard computer.",
+      ],
+    },
   ],
-  tradeoffs: [
-    "The synthetic-only baseline's 51.7% real-world number, against a 63.8% synthetic ceiling, is a negative result: a good renderer alone doesn't close the sim-to-real gap, regardless of domain randomization. The fix that worked was cheap, a handful of enrolled real photos per class, not an expensive, photorealistic renderer, keeping real data a reference set, not a training set.",
-    "Cube localization stayed classical: Lab-chroma segmentation and hand-tuned geometry filters, with no measured detection accuracy of its own, since every classification number assumes the block was already found. That is the honest weak point. Next: free synthetic bounding-box labels from the same Blender scene, training a small detector the sim-to-real way.",
-  ],
-  result: [
-    "On a held-out set of 147 real and 155 fake photos, leakage-free between enrollment and test, switching real-vs-fake from a single threshold to nearest-class voting between real and fake galleries raised accuracy from 77.8% to 92.7% (89.1% true-positive, 96.1% true-negative). That clean before/after is the number the project treats as most defensible, since it doesn't stack CORAL, PCA, LDA, and enrollment.",
-    "For the harder 15-way sign identification, accuracy moved from 51.7% (synthetic gallery only) to 82.3% with real references enrolled, and to 98.0% once the CORAL-aligned, PCA-reduced, shrinkage-LDA head was fit on the same frozen DINOv2 features, versus an 82.3% kNN baseline: per-sign accuracy from 90.0% worst case to 98.1% mean, real-vs-fake reaching 93.0%. Through ONNX it runs live off a webcam or Jetson RealSense at full framerate.",
+  links: [
+    { label: "Source code", href: "https://github.com/zerodecay357/kfs_detection_pipeline_robocon26" },
+    { label: "Game rulebook (PDF)", href: "/docs/ABU-Robocon-2026-Rulebook.pdf" },
   ],
 };
+
+export default project;

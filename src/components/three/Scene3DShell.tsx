@@ -1,85 +1,84 @@
 "use client";
 
-import { Suspense, useRef, type ReactNode } from "react";
+import { Suspense, useRef, useState, type ReactNode } from "react";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls, Preload } from "@react-three/drei";
-import StudioLights from "./StudioLights";
+import PauseButton from "@/components/work/PauseButton";
+import { SceneBoundary, SceneStill, hasWebGL } from "./SceneFallback";
 import Settle from "./Settle";
-import { PALETTE } from "./palette";
 import { useOnScreen } from "./hooks";
-import Pill from "@/components/Pill";
+import { SCENE_HEIGHT } from "./sceneHeight";
 
 /**
- * Square hairline viewport (corner ticks) for case-study scenes. Owns the canvas, the studio
- * lighting and the orbit controls; pauses rendering while offscreen.
+ * Orbitable viewport for case-study scenes, drawn straight onto the page.
+ * Pauses offscreen, and falls back to a still where WebGL is unavailable.
  */
 export default function Scene3DShell({
   children,
-  height = 440,
-  cameraPosition = [4, 3, 6],
-  target = [0, 0, 0],
-  fov = 40,
-  minDistance = 3,
-  maxDistance = 14,
+  cameraPosition,
+  target,
   animate = true,
   lowPower = false,
   label,
-  className = "",
+  still,
 }: {
   children: ReactNode;
-  height?: number;
-  cameraPosition?: [number, number, number];
-  target?: [number, number, number];
-  fov?: number;
-  minDistance?: number;
-  maxDistance?: number;
+  cameraPosition: [number, number, number];
+  target: [number, number, number];
   animate?: boolean;
   lowPower?: boolean;
   label: string;
-  className?: string;
+  still: string;
 }) {
   const wrap = useRef<HTMLDivElement>(null);
   const onScreen = useOnScreen(wrap);
+  const [supported] = useState(hasWebGL);
+  const [paused, setPaused] = useState(false);
+  const moving = animate && !paused;
+  const fallback = <SceneStill src={still} />;
 
   return (
-    <div
-      className={`relative w-full border border-hairline bg-obsidian ${className}`}
-      style={{ height }}
-    >
-      <div ref={wrap} className="absolute inset-0 overflow-hidden" role="img" aria-label={label}>
-        <Canvas
-          frameloop={!onScreen ? "never" : animate ? "always" : "demand"}
-          camera={{ position: cameraPosition, fov, near: 0.1, far: 80 }}
-          dpr={lowPower ? [1, 1.5] : [1, 1.75]}
-          gl={{ antialias: false, powerPreference: "high-performance" }}
-        >
-          <color attach="background" args={[PALETTE.obsidian]} />
-          <Suspense fallback={null}>
-            <StudioLights />
-            {children}
-            <Preload all />
-          </Suspense>
-          <OrbitControls
-            makeDefault
-            target={target}
-            enablePan={false}
-            enableDamping
-            autoRotate={animate}
-            autoRotateSpeed={0.6}
-            minDistance={minDistance}
-            maxDistance={maxDistance}
-            maxPolarAngle={Math.PI / 2.1}
-          />
-          <Settle active={!animate && onScreen} />
-        </Canvas>
+    <div className={`relative w-full overflow-hidden ${SCENE_HEIGHT}`}>
+      {/* Vertical swipes scroll the page; only sideways drags turn the model */}
+      <div
+        ref={wrap}
+        className="absolute inset-0 touch-pan-y cursor-grab active:cursor-grabbing [&_*]:touch-pan-y!"
+        role="img"
+        aria-label={label}
+      >
+        {supported ? (
+          <SceneBoundary fallback={fallback}>
+            <Canvas
+              shadows={lowPower ? false : "percentage"}
+              frameloop={!onScreen ? "never" : moving ? "always" : "demand"}
+              camera={{ position: cameraPosition, fov: lowPower ? 44 : 34, near: 0.1, far: 80 }}
+              dpr={lowPower ? [1, 1.5] : [1, 1.75]}
+              gl={{ powerPreference: "high-performance", alpha: true }}
+            >
+              <Suspense fallback={null}>
+                {children}
+                <Preload all />
+              </Suspense>
+              <OrbitControls
+                makeDefault
+                target={target}
+                enablePan={false}
+                enableZoom={false}
+                enableDamping
+                autoRotate={moving}
+                autoRotateSpeed={0.5}
+                maxPolarAngle={Math.PI / 2.1}
+              />
+              <Settle active={!animate && onScreen} />
+            </Canvas>
+          </SceneBoundary>
+        ) : (
+          fallback
+        )}
       </div>
-      {/* ticks on their own top layer (.ticks forces position: relative, hence the wrapper) */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-        <div className="ticks h-full w-full" />
-      </div>
-      <div className="pointer-events-none absolute bottom-4 right-4">
-        <Pill className="bg-obsidian/70 backdrop-blur-sm">Drag to orbit</Pill>
-      </div>
+      {supported && animate && (
+        <PauseButton playing={!paused} what="3D model" onClick={() => setPaused((p) => !p)} />
+      )}
     </div>
   );
 }

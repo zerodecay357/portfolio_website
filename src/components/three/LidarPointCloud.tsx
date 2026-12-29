@@ -6,8 +6,8 @@ import { Line } from "@react-three/drei";
 import type { Line2 } from "three-stdlib";
 import * as THREE from "three";
 import { mulberry32 } from "@/lib/rng";
+import DaylightSet from "./DaylightSet";
 import HexapodModel from "./HexapodModel";
-import StudioGrade from "./StudioGrade";
 import { PALETTE, SWEEP_SPEED } from "./palette";
 
 /*
@@ -161,7 +161,8 @@ const cloudVertex = /* glsl */ `
     float behind = mod(uSweep - ang + TAU * 2.0, TAU);
     float hl = exp(-behind * 2.6) * uHighlight;
 
-    vColor = colormap(aHeight) * (0.75 + hl * 0.45) + vec3(0.12) * flash;
+    // fresh and just-swept returns turn green, then settle to their height colour
+    vColor = mix(colormap(aHeight), uHigh, clamp(hl * 0.8 + flash * 0.7, 0.0, 1.0));
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
     gl_PointSize = uSize * (1.0 + flash * 0.3) * (6.0 / -mv.z);
     gl_Position = projectionMatrix * mv;
@@ -213,10 +214,10 @@ export default function LidarPointCloud({
       uHighlight: { value: animate ? 0 : 0.6 },
       uCenter: { value: new THREE.Vector2(...WAYPOINTS[total - 1]) },
       uSize: { value: 2.4 },
-      // monochrome height ramp: deep graphite floor to cool white ceiling
-      uLow: { value: new THREE.Color("#262d36") },
-      uMid: { value: new THREE.Color("#7c8794") },
-      uHigh: { value: new THREE.Color(PALETTE.light) },
+      // height ramp: grey floor, ink walls, green ceiling
+      uLow: { value: new THREE.Color("#8d979e") },
+      uMid: { value: new THREE.Color(PALETTE.ink) },
+      uHigh: { value: new THREE.Color(PALETTE.green) },
     }),
     [animate, total]
   );
@@ -251,6 +252,7 @@ export default function LidarPointCloud({
 
   return (
     <>
+      <DaylightSet animate={animate} lowPower={lowPower} floor={false} />
       <group scale={SCALE} position={[-0.8 * SCALE, 0, 0]}>
         <points frustumCulled={false}>
           <bufferGeometry>
@@ -266,13 +268,13 @@ export default function LidarPointCloud({
           />
         </points>
 
-        {/* planned path as a grey hairline, then the traveled part drawn over it in ember */}
-        <Line points={pathPoints} color="#4b5560" lineWidth={1.5} dashed dashSize={0.12} gapSize={0.08} />
-        <Line ref={traveled} points={pathPoints} color={PALETTE.ember} lineWidth={2.5} position-y={0.005} />
+        {/* planned path as a dashed line, then the traveled part drawn over it in green */}
+        <Line points={pathPoints} color={PALETTE.soft} lineWidth={1.5} dashed dashSize={0.12} gapSize={0.08} />
+        <Line ref={traveled} points={pathPoints} color={PALETTE.green} lineWidth={2.5} position-y={0.005} />
         {WAYPOINTS.map(([x, z]) => (
           <mesh key={`${x},${z}`} position={[x, 0.05, z]} rotation-y={Math.PI / 4}>
             <boxGeometry args={[0.09, 0.02, 0.09]} />
-            <meshBasicMaterial color={PALETTE.chrome} toneMapped={false} />
+            <meshBasicMaterial color={PALETTE.green} toneMapped={false} />
           </mesh>
         ))}
 
@@ -282,7 +284,6 @@ export default function LidarPointCloud({
           </group>
         </group>
       </group>
-      <StudioGrade lowPower={lowPower} />
     </>
   );
 }

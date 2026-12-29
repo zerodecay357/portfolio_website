@@ -1,19 +1,19 @@
 import type { Metadata } from "next";
-import { Hanken_Grotesk, Geist_Mono } from "next/font/google";
+import { Newsreader, Schibsted_Grotesk } from "next/font/google";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
-import ScrollProgress from "@/components/ScrollProgress";
-import { Z } from "@/lib/z";
 import "./globals.css";
 
-const hanken = Hanken_Grotesk({
-  variable: "--font-hanken",
+const newsreader = Newsreader({
+  variable: "--font-newsreader",
   subsets: ["latin"],
+  axes: ["opsz"],
+  style: ["normal", "italic"],
   display: "swap",
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const schibsted = Schibsted_Grotesk({
+  variable: "--font-schibsted",
   subsets: ["latin"],
   display: "swap",
 });
@@ -42,26 +42,24 @@ export const metadata: Metadata = {
 };
 
 export const viewport = {
-  themeColor: "#05070a",
+  themeColor: "#f8fafb",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="en"
-      className={`${hanken.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="relative flex min-h-full flex-col text-chrome">
-        <div aria-hidden="true" className="atmosphere pointer-events-none fixed inset-0 -z-10" />
-        <ScrollProgress />
+    <html lang="en" className={`${newsreader.variable} ${schibsted.variable} h-full antialiased`}>
+      <body className="flex min-h-full flex-col">
+        <a
+          href="#main"
+          className="sr-only z-50 bg-ink px-4 py-3 font-medium text-page focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+        >
+          Skip to content
+        </a>
         <Nav />
-        <main className="flex-1">{children}</main>
+        <main id="main" className="flex-1">
+          {children}
+        </main>
         <Footer />
-        <div
-          aria-hidden="true"
-          className="grain pointer-events-none fixed inset-0"
-          style={{ zIndex: Z.overlay }}
-        />
       </body>
     </html>
   );

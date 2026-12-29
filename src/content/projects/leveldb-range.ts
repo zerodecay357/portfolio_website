@@ -1,5 +1,29 @@
-export const summary: string[] = [
-  "LevelDB exposes only point Get/Put and full-database iteration, with no native way to query or delete a key range without walking it in application code. This extension adds Scan() and DeleteRange() to DB, alongside a manual ForceFullCompaction() and getCompactionStats(). Scan() returns all live pairs in the half-open interval start_key to end_key by delegating to the existing NewIterator machinery, the same merging DBIterator spanning MemTable, immutable MemTable, and every SSTable level, so it inherits MVCC visibility and tombstone suppression, propagates iterator I/O errors, and guards against inverted ranges and a null result pointer.",
-  "DeleteRange() is harder: SSTables are immutable, so deletion is tombstone-only and there is no engine primitive for an atomic range delete. It pins a GetSnapshot() before scanning, collects exactly the keys live at that instant, writes one tombstone per key into a single WriteBatch, and commits through the normal Write() path, so readers see the whole set of deletions or none of it. Tombstones are WAL-backed for crash durability and reclaimed once compaction confirms no active snapshot still needs them.",
-  "That snapshot-pinned read-modify-write leaves a TOC-TOU gap: a key inserted between the snapshot and the batch commit escapes deletion, a race the 35-test suite documents and deliberately skips rather than hides. Closing it needs range locks or RocksDB-style native range-tombstones, both invasive to LevelDB's on-disk format, so this is the strongest correctness achievable without engine surgery. ForceFullCompaction() complements it with a mutex-serialized, write-draining compaction across every LSM level; getCompactionStats() exposes byte counters for monitoring reclamation.",
-];
+import type { Project } from "@/lib/types";
+
+const project: Project = {
+  slug: "leveldb-range",
+  tier: 2,
+  title: "Range operations for LevelDB",
+  oneLiner: "Two new operations for Google's LevelDB storage engine: read a whole range of keys, or delete one in a single step.",
+  field: "Databases",
+  year: "2026",
+  credit: "Course project (COP290).",
+  chapters: [
+    {
+      heading: "Deleting without erasing",
+      paragraphs: [
+        "LevelDB can read, write or delete one key at a time. I added Scan, which returns every pair in a range, and DeleteRange, which removes them. Scan builds on the engine's own iterator, so it sees the same consistent view as any other read.",
+        "Deleting is harder, because LevelDB never edits its files in place. DeleteRange takes a snapshot, finds every key that exists at that moment, and writes all the delete markers in one batch. Other readers see all of the deletions or none of them.",
+      ],
+    },
+    {
+      heading: "The gap I left open",
+      paragraphs: [
+        "A key that is inserted after the snapshot but before the batch is written will survive. Closing that gap needs range locks or a new kind of delete marker in the file format, and both are deep changes to the engine. I also added a way to force a full compaction, so that the deleted space can be reclaimed.",
+      ],
+    },
+  ],
+  links: [],
+};
+
+export default project;
